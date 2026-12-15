@@ -572,7 +572,8 @@ fn refusal(e: &line_rs::Error, action: Lookup) -> Option<String> {
             (R::TooManyFriends, _) => "มีเพื่อนครบจำนวนที่ LINE กำหนดแล้ว",
             (R::AgeValidation, _) => "ต้องยืนยันอายุในแอป LINE บนมือถือก่อน",
             (R::NotPremium, _) => "ต้องใช้ LINE Premium",
-            (R::InvalidTargetUser, Lookup::Add) => "เพิ่มผู้ใช้นี้เป็นเพื่อนไม่ได้",
+            (R::InvalidTargetUser | R::MalformedRequest, Lookup::Add) => "เพิ่มผู้ใช้นี้เป็นเพื่อนไม่ได้",
+            (R::NotFound, Lookup::Add) => "ไม่พบผู้ใช้นี้",
             _ => return None,
         }
         .to_string(),
@@ -592,7 +593,10 @@ fn relation_error(e: line_rs::Error, action: Lookup) -> anyhow::Error {
     let not_found = matches!(e.error_code(), Some(C::IllegalArgument | C::NotFound))
         || matches!(
             e.rejection(),
-            Some(Rejection::Rejected { reason: RejectionReason::NotFound | RejectionReason::InvalidTargetUser, .. })
+            Some(Rejection::Rejected {
+                reason: RejectionReason::NotFound | RejectionReason::InvalidTargetUser | RejectionReason::MalformedRequest,
+                ..
+            })
         );
     if not_found && action == Lookup::Find {
         return anyhow!(NO_SUCH_USER);
@@ -606,9 +610,10 @@ fn relation_error(e: line_rs::Error, action: Lookup) -> anyhow::Error {
             Lookup::Add => "เพิ่มเพื่อนบ่อยเกินไป ลองใหม่อีกครั้งภายหลัง",
         });
     }
-    if e.is_server() || e.rejection().is_some() {
+    if e.is_server() {
         return anyhow!(crate::user_error::SERVER);
     }
+    // Shown as `REFUSED` with LINE's code or reason.
     e.into()
 }
 
@@ -1949,16 +1954,19 @@ mod tests {
         assert_eq!(find("/RE4", tv!({"message": "ลองใหม่ภายหลัง"})), "ลองใหม่ภายหลัง");
         assert!(find("/RE4", tv!({"hint": "h"})).contains("ขัดข้อง"));
         assert!(find("/S4", tv!({"code": "INTERNAL_ERROR"})).contains("ขัดข้อง"));
-        assert!(find("/RE4", tv!({"rejectionReason": "MALFORMED_REQUEST"})).contains("ขัดข้อง"));
+        // A search id LINE can't read is one nobody has.
+        assert_eq!(find("/RE4", tv!({"rejectionReason": "MALFORMED_REQUEST"})), NO_SUCH_USER);
         // Adding a friend.
         assert_eq!(add(tv!({"rejectionReason": "TOO_MANY_FRIENDS"})), "มีเพื่อนครบจำนวนที่ LINE กำหนดแล้ว");
         assert_eq!(add(tv!({"rejectionReason": "INVALID_TARGET_USER"})), "เพิ่มผู้ใช้นี้เป็นเพื่อนไม่ได้");
+        assert_eq!(add(tv!({"rejectionReason": "MALFORMED_REQUEST"})), "เพิ่มผู้ใช้นี้เป็นเพื่อนไม่ได้");
+        assert_eq!(add(tv!({"rejectionReason": "NOT_FOUND"})), "ไม่พบผู้ใช้นี้");
         assert_eq!(add(tv!({"rejectionReason": "SELF_CONTACT"})), "เพิ่มตัวเองเป็นเพื่อนไม่ได้");
         assert_eq!(add(tv!({"rejectionReason": "AGE_VALIDATION"})), "ต้องยืนยันอายุในแอป LINE บนมือถือก่อน");
         assert!(add(tv!({"rejectionReason": "TOO_MANY_REQUESTS"})).contains("เพิ่มเพื่อนบ่อยเกินไป"));
-        // Anything else keeps its text.
-        let other = find("/S4", tv!({"code": "NOT_A_MEMBER"}));
-        assert!(other.contains("NOT_A_MEMBER"), "{other}");
+        // Anything else keeps its error, which the UI shows with its code.
+        let other = relation_error(at("/RE4", tv!({"rejectionReason": "TRACKING_META_QRCODE_FAVORED"})), Lookup::Add);
+        assert_eq!(crate::user_error::text(&other), "LINE ไม่รับคำขอนี้ (TRACKING_META_QRCODE_FAVORED)");
     }
 
     #[test]
