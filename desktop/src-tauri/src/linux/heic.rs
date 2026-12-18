@@ -2,6 +2,7 @@
 
 use image::DynamicImage;
 use image::codecs::jpeg::JpegEncoder;
+use crate::linux::image_probe::MAX_PIXELS;
 use libheif_rs::{ColorSpace, HeifContext, LibHeif, RgbChroma};
 
 /// Decode the primary image of a HEIC or HEIF file. libheif already applies
@@ -9,6 +10,14 @@ use libheif_rs::{ColorSpace, HeifContext, LibHeif, RgbChroma};
 pub fn decode(data: &[u8]) -> Option<DynamicImage> {
     let ctx = HeifContext::read_from_bytes(data).ok()?;
     let handle = ctx.primary_image_handle().ok()?;
+    if u64::from(handle.width()) * u64::from(handle.height()) > MAX_PIXELS {
+        tracing::warn!(
+            "heic: {}x{} is over the {MAX_PIXELS} pixel limit",
+            handle.width(),
+            handle.height()
+        );
+        return None;
+    }
     let has_alpha = handle.has_alpha_channel();
     let chroma = if has_alpha { RgbChroma::Rgba } else { RgbChroma::Rgb };
     let decoded = LibHeif::new()
