@@ -32,16 +32,25 @@ pub fn launcher_props(count: Option<&str>) -> (i64, bool) {
     }
 }
 
-/// Whether the server lists the `actions` capability. Asked once.
+/// Whether the server lists the `actions` capability.
+/// Only a successful answer is kept; a failure is retried on the next call.
 fn server_has_actions() -> bool {
-    static HAS: OnceLock<bool> = OnceLock::new();
-    *HAS.get_or_init(|| match notify_rust::get_capabilities() {
-        Ok(caps) => caps.iter().any(|c| c == "actions"),
+    static HAS: Mutex<Option<bool>> = Mutex::new(None);
+    let mut cached = HAS.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(has) = *cached {
+        return has;
+    }
+    match notify_rust::get_capabilities() {
+        Ok(caps) => {
+            let has = caps.iter().any(|c| c == "actions");
+            *cached = Some(has);
+            has
+        }
         Err(e) => {
-            tracing::warn!("notification capabilities unavailable: {e}");
+            tracing::debug!("notification capabilities unavailable: {e}");
             false
         }
-    })
+    }
 }
 
 /// Show a notification. Never blocks the caller: the work runs on its own thread.
