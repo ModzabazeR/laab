@@ -1,35 +1,53 @@
 //! Modal dialogs for the startup path, before the app window opens.
 //!
-//! Both functions block until the owner answers.
+//! Both functions run GTK on the calling thread, which must be the main
+//! thread (Tauri's setup closure). They block until the owner answers.
 
-use rfd::{MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
+use gtk::prelude::*;
+use gtk::{ButtonsType, DialogFlags, MessageDialog, MessageType, ResponseType};
 
-const QUIT: &str = "ออก";
-const START_NEW: &str = "เริ่มใหม่";
+/// True when GTK is ready on this thread. Tries `gtk::init` if it is not.
+fn gtk_ready() -> bool {
+    gtk::is_initialized_main_thread() || gtk::init().is_ok()
+}
 
-/// An error dialog with one OK button.
+/// An error dialog with one OK button. If GTK cannot start, it does nothing
+/// (the caller already logs the message).
 pub fn alert(message: &str, info: &str) {
-    MessageDialog::new()
-        .set_level(MessageLevel::Error)
-        .set_title(message)
-        .set_description(info)
-        .set_buttons(MessageButtons::Ok)
-        .show();
+    if !gtk_ready() {
+        return;
+    }
+    let dialog = MessageDialog::new(
+        None::<&gtk::Window>,
+        DialogFlags::MODAL,
+        MessageType::Error,
+        ButtonsType::Ok,
+        message,
+    );
+    dialog.set_secondary_text(Some(info));
+    dialog.run();
+    dialog.close();
 }
 
 /// A dialog with two buttons: `ออก` (the default, returns `false`) and
-/// `เริ่มใหม่` (returns `true`). Closing the dialog counts as `ออก`.
+/// `เริ่มใหม่` (returns `true`). Closing the window counts as `ออก`. If GTK
+/// cannot start, it returns `false`: quitting is the safe answer.
 pub fn ask_start_new(title: &str, body: &str) -> bool {
-    // rfd puts the second text on the cancel response, which is also the
-    // result of closing the window, so the safe answer goes there.
-    let answer = MessageDialog::new()
-        .set_level(MessageLevel::Warning)
-        .set_title(title)
-        .set_description(body)
-        .set_buttons(MessageButtons::OkCancelCustom(
-            START_NEW.to_string(),
-            QUIT.to_string(),
-        ))
-        .show();
-    matches!(answer, MessageDialogResult::Custom(ref t) if t == START_NEW)
+    if !gtk_ready() {
+        return false;
+    }
+    let dialog = MessageDialog::new(
+        None::<&gtk::Window>,
+        DialogFlags::MODAL,
+        MessageType::Warning,
+        ButtonsType::None,
+        title,
+    );
+    dialog.set_secondary_text(Some(body));
+    dialog.add_button("ออก", ResponseType::Cancel);
+    dialog.add_button("เริ่มใหม่", ResponseType::Accept);
+    dialog.set_default_response(ResponseType::Cancel);
+    let answer = dialog.run();
+    dialog.close();
+    answer == ResponseType::Accept
 }

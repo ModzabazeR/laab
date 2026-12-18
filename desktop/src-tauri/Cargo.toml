@@ -51,7 +51,7 @@ strip = "debuginfo"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 toml = "0.8"
-rfd = { version = "0.16", default-features = false, features = ["gtk3"] }
+gtk = "0.18"
 secret-service = { version = "5", features = ["rt-async-io-crypto-rust"] }
 getrandom = "0.3"
 
