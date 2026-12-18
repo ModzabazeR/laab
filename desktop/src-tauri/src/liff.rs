@@ -162,15 +162,15 @@ fn mac_locale() -> Option<String> {
     return crate::linux::locale::system_locale();
     #[cfg(not(target_os = "linux"))]
     {
-        static MAC: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
-        MAC.get_or_init(|| {
-            let out = std::process::Command::new("defaults")
-                .args(["read", "-g", "AppleLocale"])
-                .output()
-                .ok()?;
-            normalize_locale(String::from_utf8_lossy(&out.stdout).trim())
-        })
-        .clone()
+    static MAC: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    MAC.get_or_init(|| {
+        let out = std::process::Command::new("defaults")
+            .args(["read", "-g", "AppleLocale"])
+            .output()
+            .ok()?;
+        normalize_locale(String::from_utf8_lossy(&out.stdout).trim())
+    })
+    .clone()
     }
 }
 
