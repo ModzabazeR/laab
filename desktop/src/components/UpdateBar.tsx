@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { errorText } from "../lib/api";
+import { isLinux } from "../linux/platform";
+import { UpstreamBar } from "../linux/UpstreamBar";
 import { installAndRestart, useReadyVersion } from "../lib/updater";
 
 /** Offers a downloaded update. Shown under the chat list and on the sign-in
  *  screen, so an update that fixes signing in can still be installed. The
  *  sign-in screen has no status bar, so a failed install shows here. */
 export function UpdateBar() {
+  if (isLinux) return <UpstreamBar />;
   const version = useReadyVersion();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -36,6 +36,7 @@ mod stickers;
 mod store;
 mod stream;
 mod traffic_lights;
+mod upstream;
 mod usage;
 mod vault;
 mod window_chrome;
@@ -254,6 +255,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            upstream::upstream_release,
             capture::capture_done,
             capture::capture_failed,
             capture::capture_image,

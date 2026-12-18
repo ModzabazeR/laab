@@ -2,6 +2,8 @@ import { getVersion } from "@tauri-apps/api/app";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { createStore, useStore } from "@tanstack/react-store";
+import { isLinux } from "../linux/platform";
+import { checkUpstream, checkUpstreamNow } from "../linux/upstream";
 
 const CHECK_EVERY_MS = 30 * 60 * 1000;
 
@@ -14,6 +16,7 @@ let running: Promise<void> | null = null;
 let onFound: ((version: string) => void) | null = null;
 
 async function checkOnce() {
+  if (isLinux) return checkUpstream();
   if (ready.state) return;
   const update = await check();
   if (!update) return;
@@ -50,6 +53,7 @@ export function startUpdateChecks() {
  *  A newer version shows up in the update bar once it has downloaded. */
 export async function checkNow(say: (line: string) => void) {
   if (import.meta.env.DEV) return say("รุ่นพัฒนาไม่ตรวจหาอัปเดต");
+  if (isLinux) return checkUpstreamNow(say);
   say("กำลังตรวจหาอัปเดต…");
   onFound = (v) => say(`กำลังดาวน์โหลด LAAB ${v}…`);
   try {
