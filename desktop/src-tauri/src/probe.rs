@@ -49,7 +49,7 @@ pub(crate) fn thumb_side(width: u32, height: u32) -> u32 {
 }
 
 /// A clip's length in whole milliseconds, if it has one.
-fn millis(seconds: f64) -> Option<u64> {
+pub(crate) fn millis(seconds: f64) -> Option<u64> {
     (seconds.is_finite() && seconds > 0.0).then(|| (seconds * 1000.0).round() as u64)
 }
 
@@ -84,6 +84,11 @@ mod mac {
     pub fn image(_: &Path) -> Probe {
         Probe::default()
     }
+    #[cfg(target_os = "linux")]
+    pub fn video(path: &Path) -> Probe {
+        crate::linux::ffmpeg::video(path)
+    }
+    #[cfg(not(target_os = "linux"))]
     pub fn video(_: &Path) -> Probe {
         Probe::default()
     }

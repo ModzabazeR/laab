@@ -525,6 +525,10 @@ fn too_large(kind: ObjType) -> String {
 /// An audio clip's length, from macOS's `afinfo`. LINE shows a clip sent
 /// without one as 0:00.
 async fn audio_duration_ms(path: &std::path::Path) -> Option<u64> {
+    #[cfg(target_os = "linux")]
+    return crate::linux::ffmpeg::duration_ms(path).await;
+    #[cfg(not(target_os = "linux"))]
+    {
     let out = tokio::process::Command::new("/usr/bin/afinfo")
         .arg(path)
         .output()
@@ -540,6 +544,7 @@ async fn audio_duration_ms(path: &std::path::Path) -> Option<u64> {
         .parse()
         .ok()?;
     (secs.is_finite() && secs > 0.0).then(|| (secs * 1000.0).round() as u64)
+    }
 }
 
 fn file_name(path: &str) -> &str {

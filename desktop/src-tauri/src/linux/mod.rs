@@ -11,3 +11,4 @@ pub mod keyring;
 pub mod notify;
 pub mod heic;
 pub mod image_probe;
+pub mod ffmpeg;
