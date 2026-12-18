@@ -39,6 +39,8 @@ mod traffic_lights;
 mod usage;
 mod vault;
 mod window_chrome;
+#[cfg(target_os = "linux")]
+mod linux;
 
 use std::sync::Arc;
 
