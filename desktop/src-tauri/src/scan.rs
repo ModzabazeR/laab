@@ -67,6 +67,10 @@ async fn pick_image(app: &AppHandle) -> Option<PathBuf> {
 /// macOS's own region screenshot (⌘⇧4): the user drags over the code, or
 /// presses Escape and nothing is saved.
 async fn capture_region() -> Option<PathBuf> {
+    #[cfg(target_os = "linux")]
+    return crate::linux::scan::capture_region().await;
+    #[cfg(not(target_os = "linux"))]
+    {
     let path =
         std::env::temp_dir().join(format!("laab-scan-{}.png", crate::state::now_ms() as u64));
     let status = tokio::process::Command::new("/usr/sbin/screencapture")
@@ -76,6 +80,7 @@ async fn capture_region() -> Option<PathBuf> {
         .await
         .ok()?;
     (status.success() && path.exists()).then_some(path)
+    }
 }
 
 /// The text of the first barcode or QR code macOS Vision finds in the
@@ -119,7 +124,12 @@ pub fn read_code(path: &Path) -> Option<String> {
     })
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+pub fn read_code(path: &Path) -> Option<String> {
+    crate::linux::scan::read_code(path)
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub fn read_code(_path: &Path) -> Option<String> {
     None
 }

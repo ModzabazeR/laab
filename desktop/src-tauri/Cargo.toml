@@ -59,6 +59,8 @@ zbus = "5"
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff"] }
 libheif-rs = "2"
+rqrr = "0.10"
+ashpd = { version = "0.12", default-features = false, features = ["async-std"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 mac-notification-sys = "0.6.15"
