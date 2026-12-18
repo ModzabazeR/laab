@@ -82,7 +82,7 @@ fn probe(path: &Path) -> Option<Probe> {
         }
     }
     let mut preview = Vec::new();
-    JpegEncoder::new_with_quality(&mut preview, 80)
+    JpegEncoder::new_with_quality(&mut preview, (crate::probe::THUMB_QUALITY * 100.0).round() as u8)
         .encode_image(&rgb)
         .ok()?;
     Some(Probe {

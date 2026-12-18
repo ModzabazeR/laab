@@ -14,7 +14,7 @@ pub const PREVIEW_MAX: u32 = 640;
 pub const THUMB_PIXELS: u64 = 250_000;
 
 /// JPEG quality of a photo's or video's thumbnail.
-const THUMB_QUALITY: f64 = 0.8;
+pub(crate) const THUMB_QUALITY: f64 = 0.8;
 
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Probe {
