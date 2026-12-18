@@ -52,6 +52,8 @@ strip = "debuginfo"
 [target.'cfg(target_os = "linux")'.dependencies]
 toml = "0.8"
 gtk = "0.18"
+webkit2gtk = { version = "2.0", features = ["v2_40"] }
+cairo-rs = { version = "0.18", features = ["png"] }
 secret-service = { version = "5", features = ["rt-async-io-crypto-rust"] }
 getrandom = "0.3"
 notify-rust = { version = "4", default-features = false, features = ["z"] }

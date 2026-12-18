@@ -74,7 +74,12 @@ pub fn add(window: &WebviewWindow) {
     });
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+pub fn add(window: &WebviewWindow) {
+    crate::linux::liff::add(window);
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub fn add(_window: &WebviewWindow) {}
 
 #[cfg(target_os = "macos")]
@@ -128,7 +133,12 @@ fn set_enabled(button: &objc2_app_kit::NSButton, on: bool) {
     button.setContentTintColor(Some(&tint));
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+pub fn refresh(window: &WebviewWindow) {
+    crate::linux::liff::refresh(window);
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub fn refresh(_window: &WebviewWindow) {}
 
 /// Drop a closed window's buttons.
@@ -142,7 +152,12 @@ pub fn forget(app: &tauri::AppHandle, label: &str) {
     });
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+pub fn forget(app: &tauri::AppHandle, label: &str) {
+    crate::linux::liff::forget(app, label);
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub fn forget(_app: &tauri::AppHandle, _label: &str) {}
 
 #[cfg(target_os = "macos")]

@@ -190,7 +190,11 @@ pub async fn screenshot(w: &WebviewWindow) -> R<Vec<u8>> {
             _ => Err("couldn't take a screenshot of the LIFF window".into()),
         }
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
+    {
+        crate::linux::liff::screenshot(w).await
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     {
         let _ = w;
         Err("screenshots need macOS".into())

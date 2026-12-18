@@ -7,6 +7,7 @@ pub mod chrome;
 pub mod config;
 pub mod dialog;
 pub mod instance;
+pub mod liff;
 pub mod keyring;
 pub mod notify;
 pub mod heic;
