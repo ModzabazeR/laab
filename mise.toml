@@ -3,3 +3,7 @@
 node = "24"
 pnpm = "12"
 rust = "stable"
+
+[tasks.install]
+description = "Build Laab in release mode and install it into ~/.local (Linux)"
+run = "scripts/linux/install.sh"

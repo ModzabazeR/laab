@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LAAB
+Exec=@BIN@ %u
+Icon=laab
+Categories=Network;InstantMessaging;
+StartupWMClass=laab
+MimeType=x-scheme-handler/laab;
