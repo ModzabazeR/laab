@@ -5,3 +5,5 @@
 //! submodule: `config`, which reads the LAAB config file.
 
 pub mod config;
+pub mod dialog;
+pub mod keyring;

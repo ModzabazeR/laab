@@ -2,7 +2,9 @@
 //! (service `tech.softnetics.laab`, account `database-key`). The Raycast
 //! extension reads the same item.
 
-use anyhow::{Result, bail};
+#[cfg(not(target_os = "linux"))]
+use anyhow::bail;
+use anyhow::Result;
 
 const SERVICE: &str = "tech.softnetics.laab";
 /// Where builds before the bundle id change kept the key.
@@ -53,7 +55,12 @@ fn stored_key(service: &str) -> Result<Option<String>> {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+pub fn database_key() -> Result<String> {
+    crate::linux::keyring::database_key()
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub fn database_key() -> Result<String> {
     bail!("database encryption needs the macOS keychain")
 }

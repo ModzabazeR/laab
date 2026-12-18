@@ -99,6 +99,8 @@ fn open_store(paths: &paths::Paths, demo: bool) -> anyhow::Result<store::Store> 
     vault::init(Some(&key));
     let store = match store::Store::open(&db, Some(&key)) {
         Err(e) if store::is_wrong_key(&e) => {
+            #[cfg(target_os = "linux")]
+            crate::linux::keyring::confirm_set_aside()?;
             // The key that wrote this database is gone. Keep the file in case
             // the key comes back and start empty; chats sync again from LINE.
             let aside = db.with_extension(format!("sqlite.unreadable-{}", state::now_ms() as u64));
@@ -121,6 +123,8 @@ fn open_store(paths: &paths::Paths, demo: bool) -> anyhow::Result<store::Store> 
 /// A modal alert for errors that stop the app before its window opens.
 fn alert(message: &str, info: &str) {
     tracing::error!("{message}: {info}");
+    #[cfg(target_os = "linux")]
+    crate::linux::dialog::alert(message, info);
     #[cfg(target_os = "macos")]
     {
         use objc2_app_kit::NSAlert;
