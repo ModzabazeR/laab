@@ -29,6 +29,15 @@ pub fn dark_title_bar(w: &tauri::WebviewWindow) {
                 bar.set_show_close_button(true);
                 bar.set_title(window.title().ok().as_deref());
                 bar.show();
+                // A header bar that has its own title stops following the
+                // window title, so copy later changes to it. The handler
+                // holds the bar weakly and gets the window as an argument.
+                let weak = bar.downgrade();
+                gtk_window.connect_notify_local(Some("title"), move |win, _| {
+                    if let Some(bar) = weak.upgrade() {
+                        bar.set_title(win.title().as_deref());
+                    }
+                });
                 gtk_window.set_titlebar(Some(&bar));
                 bar.upcast()
             }
