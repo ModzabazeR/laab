@@ -151,7 +151,12 @@ fn convert_heic(data: &[u8]) -> Option<Vec<u8>> {
         .and_then(|_| std::fs::read(&output).ok())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+fn convert_heic(data: &[u8]) -> Option<Vec<u8>> {
+    crate::linux::heic::to_jpeg(data)
+}
+
+#[cfg(all(not(target_os = "macos"), not(target_os = "linux")))]
 fn convert_heic(_: &[u8]) -> Option<Vec<u8>> {
     None
 }

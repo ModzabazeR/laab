@@ -9,3 +9,5 @@ pub mod dialog;
 pub mod instance;
 pub mod keyring;
 pub mod notify;
+pub mod heic;
+pub mod image_probe;

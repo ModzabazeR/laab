@@ -38,7 +38,7 @@ fn oriented(width: u32, height: u32, orientation: i64) -> (u32, u32) {
 /// Longer side of the thumbnail of a `width`×`height` photo: the photo's
 /// own when it has no more than [`THUMB_PIXELS`], else scaled down to that
 /// many pixels, keeping its shape.
-fn thumb_side(width: u32, height: u32) -> u32 {
+pub(crate) fn thumb_side(width: u32, height: u32) -> u32 {
     let longer = width.max(height);
     let area = u64::from(width) * u64::from(height);
     if area <= THUMB_PIXELS {
@@ -76,6 +76,11 @@ mod mac {
     use super::Probe;
     use std::path::Path;
 
+    #[cfg(target_os = "linux")]
+    pub fn image(path: &Path) -> Probe {
+        crate::linux::image_probe::image(path)
+    }
+    #[cfg(not(target_os = "linux"))]
     pub fn image(_: &Path) -> Probe {
         Probe::default()
     }
