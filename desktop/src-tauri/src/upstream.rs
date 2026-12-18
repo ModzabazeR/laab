@@ -3,6 +3,7 @@
 
 /// True when `tag` (like `v0.5.5`) is a newer version than `current`.
 /// A missing part counts as 0. A non-numeric part gives false.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn is_newer(tag: &str, current: &str) -> bool {
     fn parts(v: &str) -> Option<Vec<u64>> {
         let v = v.strip_prefix('v').unwrap_or(v);
