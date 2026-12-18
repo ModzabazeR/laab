@@ -1,0 +1,13 @@
+/* Linux has no macOS traffic lights, so the space kept for them goes. */
+html[data-platform="linux"] div[data-tauri-drag-region]:empty {
+  display: none;
+}
+
+html[data-platform="linux"] [data-rail] {
+  padding-top: 12px;
+}
+
+html[data-platform="linux"] .pt-\[34px\],
+html[data-platform="linux"] .pt-\[38px\] {
+  padding-top: 12px;
+}

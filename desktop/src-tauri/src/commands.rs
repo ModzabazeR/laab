@@ -2275,16 +2275,19 @@ pub fn open_viewer(app: tauri::AppHandle, state: S<'_>, payload: serde_json::Val
         let _ = w.unminimize();
         return w.set_focus().map_err(err);
     }
-    #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
+    #[cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(unused_variables))]
     let w = WebviewWindowBuilder::new(&app, "viewer", WebviewUrl::App("index.html#/viewer".into()))
         // The page retitles it with the chat's name, as LINE does.
         .title("รูปภาพ")
         .inner_size(900.0, 760.0)
         .min_inner_size(480.0, 360.0)
+        .overlay_title()
         .build()
         .map_err(err)?;
     #[cfg(target_os = "macos")]
     dark_title_bar(&w);
+    #[cfg(target_os = "linux")]
+    crate::linux::chrome::dark_title_bar(&w);
     Ok(())
 }
 

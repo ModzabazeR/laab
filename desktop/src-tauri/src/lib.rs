@@ -205,6 +205,10 @@ pub fn run() {
                 analytics::failed(&state, analytics::Failure::DatabaseUnreadable, "");
             }
             notify::setup(&app.config().identifier);
+            #[cfg(target_os = "linux")]
+            if let Some(w) = app.get_webview_window("main") {
+                linux::chrome::main_window(&w);
+            }
             if let Some(w) = app.get_webview_window("main") {
                 traffic_lights::place(&w.as_ref().window());
             }

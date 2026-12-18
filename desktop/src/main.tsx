@@ -9,6 +9,7 @@ import { reportUncaughtErrors } from "./lib/analytics";
 import { queryClient, useBackendEvents } from "./lib/api";
 import { router } from "./router";
 import "./index.css";
+import "./linux/platform";
 
 function App() {
   useBackendEvents();
