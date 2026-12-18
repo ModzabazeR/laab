@@ -7,6 +7,7 @@ use line_rs::client::{MessageInput, ReactionType};
 use line_rs::obs::{MediaOptions, ObjType, ObsFile};
 use serde::{Deserialize, Serialize};
 use tauri::{Manager, State, WebviewUrl, WebviewWindowBuilder};
+use crate::window_chrome::OverlayTitle;
 
 use crate::convert;
 use crate::line;
@@ -1431,8 +1432,7 @@ pub fn open_chat_window(app: tauri::AppHandle, chat_id: String, title: String) -
     .title(title)
     .inner_size(460.0, 760.0)
     .min_inner_size(420.0, 420.0)
-    .title_bar_style(tauri::TitleBarStyle::Overlay)
-    .hidden_title(true)
+    .overlay_title()
     .build()
     .map_err(err)?;
     Ok(())
@@ -2249,8 +2249,7 @@ pub fn open_aux_window(
     .title(title)
     .inner_size(w, h)
     .min_inner_size(300.0, 400.0)
-    .title_bar_style(tauri::TitleBarStyle::Overlay)
-    .hidden_title(true)
+    .overlay_title()
     .build()
     .map_err(err)?;
     Ok(())

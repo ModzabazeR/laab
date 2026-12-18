@@ -1,0 +1,5 @@
+# Versions match .github/workflows/ci.yml.
+[tools]
+node = "24"
+pnpm = "12"
+rust = "stable"

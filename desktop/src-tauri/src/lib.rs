@@ -38,6 +38,7 @@ mod stream;
 mod traffic_lights;
 mod usage;
 mod vault;
+mod window_chrome;
 
 use std::sync::Arc;
 
