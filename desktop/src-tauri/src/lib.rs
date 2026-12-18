@@ -239,6 +239,13 @@ pub fn run() {
                     open_deep_link(&handle, url.as_str());
                 }
             });
+            // On Linux a cold start by `xdg-open laab://…` puts the link in argv.
+            #[cfg(target_os = "linux")]
+            if let Ok(Some(urls)) = app.deep_link().get_current() {
+                for url in urls {
+                    open_deep_link(app.handle(), url.as_str());
+                }
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
