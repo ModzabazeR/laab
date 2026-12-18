@@ -6,8 +6,14 @@
 use gtk::prelude::*;
 use gtk::{ButtonsType, DialogFlags, MessageDialog, MessageType, ResponseType};
 
-/// True when GTK is ready on this thread. Tries `gtk::init` if it is not.
+/// True when GTK is ready on this (main) thread. Tries `gtk::init` if GTK
+/// is not started. False if GTK runs on another thread, because `gtk::init`
+/// would panic there.
 fn gtk_ready() -> bool {
+    if gtk::is_initialized() && !gtk::is_initialized_main_thread() {
+        tracing::error!("GTK is initialised on another thread; cannot show a dialog");
+        return false;
+    }
     gtk::is_initialized_main_thread() || gtk::init().is_ok()
 }
 

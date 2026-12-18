@@ -63,10 +63,16 @@ pub fn database_key() -> Result<String> {
     let service = SecretService::connect(EncryptionType::Dh)
         .map_err(|e| anyhow::anyhow!("เชื่อมต่อ Secret Service ไม่ได้: {e}"))?;
     let lookup = lookup(&service);
-    let db_exists = crate::paths::Paths::root_for(false)?
-        .join("laab.sqlite")
-        .exists();
-    match decide(lookup, db_exists) {
+    let db_path = crate::paths::Paths::root_for(false)?.join("laab.sqlite");
+    // If we cannot tell whether the database exists, never make a key.
+    let decision = match db_path.try_exists() {
+        Ok(db_exists) => decide(lookup, db_exists),
+        Err(e) => Decision::Fail(format!(
+            "ตรวจไฟล์ฐานข้อมูล {} ไม่ได้: {e}",
+            db_path.display()
+        )),
+    };
+    match decision {
         Decision::Use(key) => Ok(key),
         Decision::MakeNew => make_new(&service),
         Decision::Ask => {
@@ -102,6 +108,7 @@ pub fn confirm_set_aside() -> Result<()> {
 
 /// The owner chose to quit. Nothing changed, and no second alert shows.
 fn quit() -> ! {
+    tracing::info!("owner chose to quit at the database key dialog");
     std::process::exit(0)
 }
 
