@@ -37,7 +37,7 @@ pub fn read_code(path: &Path) -> Option<String> {
 /// no portal, `slurp` and `grim` do it. Cancel gives None.
 pub async fn capture_region() -> Option<PathBuf> {
     match portal().await {
-        Portal::Done(path) => Some(path),
+        Portal::Done(path) => move_to_temp(&path).await,
         Portal::Cancelled => None,
         Portal::Unavailable => slurp_grim().await,
     }
@@ -72,6 +72,31 @@ async fn portal() -> Portal {
     }
 }
 
+fn temp_path() -> PathBuf {
+    std::env::temp_dir().join(format!("laab-scan-{}.png", crate::state::now_ms() as u64))
+}
+
+/// Copy the portal's screenshot into temp and delete the original, so no
+/// picture of the screen stays in the owner's folders. `scan()` deletes
+/// the temp copy after reading it.
+async fn move_to_temp(source: &Path) -> Option<PathBuf> {
+    move_file(source, &temp_path()).await
+}
+
+async fn move_file(source: &Path, dest: &Path) -> Option<PathBuf> {
+    let copied = tokio::fs::copy(source, dest).await;
+    if let Err(e) = tokio::fs::remove_file(source).await {
+        tracing::warn!("scan: could not delete {}: {e}", source.display());
+    }
+    match copied {
+        Ok(_) => Some(dest.to_path_buf()),
+        Err(e) => {
+            tracing::warn!("scan: could not copy the screenshot: {e}");
+            None
+        }
+    }
+}
+
 /// `file:///tmp/a%20b.png` to `/tmp/a b.png`.
 fn uri_to_path(uri: &str) -> Option<PathBuf> {
     url::Url::parse(uri).ok()?.to_file_path().ok()
@@ -92,8 +117,7 @@ async fn slurp_grim() -> Option<PathBuf> {
     if geometry.is_empty() {
         return None;
     }
-    let path =
-        std::env::temp_dir().join(format!("laab-scan-{}.png", crate::state::now_ms() as u64));
+    let path = temp_path();
     match Command::new("grim")
         .arg("-g")
         .arg(&geometry)
@@ -102,7 +126,10 @@ async fn slurp_grim() -> Option<PathBuf> {
         .await
     {
         Ok(status) if status.success() && path.exists() => Some(path),
-        Ok(_) => None,
+        Ok(_) => {
+            let _ = std::fs::remove_file(&path);
+            None
+        }
         Err(e) => {
             tracing::warn!("scan: grim is not available: {e}");
             None
@@ -132,6 +159,32 @@ mod tests {
     fn a_picture_without_a_code_is_none() {
         assert_eq!(read_code(&fixture("transparent.png")), None);
         assert_eq!(read_code(Path::new("/nonexistent/laab.png")), None);
+    }
+
+    #[tokio::test]
+    async fn moving_a_screenshot_deletes_the_original() {
+        let dir = std::env::temp_dir().join(format!("laab-scan-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let source = dir.join("shot.png");
+        std::fs::write(&source, b"png").unwrap();
+        let moved = move_to_temp(&source).await.unwrap();
+        assert!(!source.exists());
+        assert!(moved.starts_with(std::env::temp_dir()));
+        assert!(moved.file_name().unwrap().to_str().unwrap().starts_with("laab-scan-"));
+        assert_eq!(std::fs::read(&moved).unwrap(), b"png");
+        let _ = std::fs::remove_file(&moved);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn a_failed_copy_still_deletes_the_original() {
+        let dir = std::env::temp_dir().join(format!("laab-scan-test2-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let source = dir.join("shot.png");
+        std::fs::write(&source, b"png").unwrap();
+        assert_eq!(move_file(&source, &dir.join("no/such/dir.png")).await, None);
+        assert!(!source.exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
