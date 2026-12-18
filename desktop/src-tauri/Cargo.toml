@@ -54,6 +54,7 @@ toml = "0.8"
 gtk = "0.18"
 secret-service = { version = "5", features = ["rt-async-io-crypto-rust"] }
 getrandom = "0.3"
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 mac-notification-sys = "0.6.15"
