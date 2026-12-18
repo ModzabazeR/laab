@@ -64,6 +64,9 @@ fn connect(socket: &Path) -> Result<UnixStream, String> {
     if let Ok(s) = UnixStream::connect(socket) {
         return Ok(s);
     }
+    #[cfg(target_os = "linux")]
+    let launched = crate::linux::launch::start_app();
+    #[cfg(not(target_os = "linux"))]
     let launched = bundle().is_some_and(|app| {
         std::process::Command::new("/usr/bin/open")
             .arg("-g")
@@ -83,6 +86,7 @@ fn connect(socket: &Path) -> Result<UnixStream, String> {
     Err("เชื่อมต่อ LAAB ไม่ได้: เปิด LAAB แล้วเปิด MCP ที่เมนู ⋯ > MCP (Can't reach LAAB: open it and turn on MCP in ⋯ > MCP.)".into())
 }
 
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 /// `…/LAAB.app` when running from inside an app bundle.
 fn bundle() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;

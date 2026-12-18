@@ -141,7 +141,7 @@ pub fn set_account_locale(locale: Option<String>) {
 }
 
 /// `th_TH` from `th-TH`, `en_TH@rg=thzzzz` or `th`; None for nothing usable.
-fn normalize_locale(raw: &str) -> Option<String> {
+pub(crate) fn normalize_locale(raw: &str) -> Option<String> {
     let base = raw.split(['@', '.']).next()?.trim().replace('-', "_");
     let mut parts = base.split('_').filter(|p| !p.is_empty());
     let lang = parts.next()?.to_ascii_lowercase();
@@ -158,15 +158,20 @@ fn normalize_locale(raw: &str) -> Option<String> {
 
 /// The Mac's locale (`AppleLocale`), read once.
 fn mac_locale() -> Option<String> {
-    static MAC: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
-    MAC.get_or_init(|| {
-        let out = std::process::Command::new("defaults")
-            .args(["read", "-g", "AppleLocale"])
-            .output()
-            .ok()?;
-        normalize_locale(String::from_utf8_lossy(&out.stdout).trim())
-    })
-    .clone()
+    #[cfg(target_os = "linux")]
+    return crate::linux::locale::system_locale();
+    #[cfg(not(target_os = "linux"))]
+    {
+        static MAC: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+        MAC.get_or_init(|| {
+            let out = std::process::Command::new("defaults")
+                .args(["read", "-g", "AppleLocale"])
+                .output()
+                .ok()?;
+            normalize_locale(String::from_utf8_lossy(&out.stdout).trim())
+        })
+        .clone()
+    }
 }
 
 /// The language LIFF apps are opened in, as LINE sends it in
