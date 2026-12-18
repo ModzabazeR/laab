@@ -236,12 +236,16 @@ fn post(
 
 #[cfg(not(target_os = "macos"))]
 fn post(
-    _app: tauri::AppHandle,
-    _title: String,
-    _subtitle: Option<String>,
-    _text: String,
-    _chat_id: String,
+    app: tauri::AppHandle,
+    title: String,
+    subtitle: Option<String>,
+    text: String,
+    chat_id: String,
 ) {
+    #[cfg(target_os = "linux")]
+    crate::linux::notify::post(app, title, subtitle, text, chat_id);
+    #[cfg(not(target_os = "linux"))]
+    let _ = (app, title, subtitle, text, chat_id);
 }
 
 pub fn setup(identifier: &str) {
@@ -284,7 +288,12 @@ pub fn update_badge(state: &AppState) {
     if let Some(w) = state.app.get_webview_window("main") {
         #[cfg(target_os = "macos")]
         let _ = w.set_badge_label(label);
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(target_os = "linux")]
+        {
+            crate::linux::notify::badge(label);
+            let _ = w;
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "linux")))]
         let _ = (w, label);
     }
 }

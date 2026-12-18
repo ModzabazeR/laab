@@ -8,3 +8,4 @@ pub mod config;
 pub mod dialog;
 pub mod instance;
 pub mod keyring;
+pub mod notify;
