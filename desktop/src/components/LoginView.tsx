@@ -4,8 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { api, errorText, useSession } from "../lib/api";
 import { notice } from "../lib/ui";
 import { installAndRestart, useReadyVersion } from "../lib/updater";
-import { isLinux } from "../linux/platform";
-import { PasswordWarning } from "../linux/PasswordWarning";
 import { BubbleIcon } from "./Icons";
 import { Spinner } from "./kit";
 import { UpdateBar } from "./UpdateBar";
@@ -49,7 +47,6 @@ function PasswordLogin({ busy }: { busy: boolean }) {
         autoComplete="current-password"
         className={field}
       />
-      {isLinux && <PasswordWarning />}
       <button
         type="submit"
         disabled={busy || sending || !id.trim() || !password}
